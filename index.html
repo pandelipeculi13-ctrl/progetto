@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Vuoi darmi una chance?</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f0f3ee;
+    color: #4a5a4a;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+  }
+  h1 {
+    color: #6b8e63; /* verde salvia */
+    margin-bottom: 30px;
+  }
+  .buttons {
+    display: flex;
+    gap: 20px;
+  }
+  button {
+    background-color: #9caf88; /* verde salvia chiaro */
+    border: none;
+    padding: 15px 30px;
+    font-size: 1.2em;
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+  }
+  button:hover {
+    background-color: #7a8e65;
+  }
+  #message {
+    margin-top: 40px;
+    font-size: 1.3em;
+    min-height: 40px;
+    color: #6b8e63;
+  }
+  #signature {
+    margin-top: 50px;
+    font-style: italic;
+    cursor: pointer;
+    color: #6b8e63;
+    user-select: none;
+  }
+  canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    width: 100vw;
+    height: 100vh;
+    z-index: 10;
+  }
+</style>
+</head>
+<body>
+
+<h1>Vuoi darmi una chance?</h1>
+
+<div class="buttons">
+  <button id="yesBtn">Sì</button>
+  <button id="maybeBtn">Forse</button>
+  <button id="noBtn">No</button>
+</div>
+
+<div id="message"></div>
+
+<div id="signature">Pandeli</div>
+
+<!-- Form nascosto per inviare a Formspree -->
+<form id="contactForm" style="display:none;" method="POST" action="https://formspree.io/f/mgvzzbkg">
+  <input type="email" name="email" value="pandelipeculi13@gmail.com" hidden />
+  <input type="text" name="risposta" id="rispostaInput" hidden />
+</form>
+
+<canvas id="fireworks"></canvas>
+
+<script>
+  const messageDiv = document.getElementById('message');
+  const rispostaInput = document.getElementById('rispostaInput');
+  const contactForm = document.getElementById('contactForm');
+  const signature = document.getElementById('signature');
+  const canvas = document.getElementById('fireworks');
+  const ctx = canvas.getContext('2d');
+  let fireworksActive = false;
+
+  // Set canvas size full screen
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // Simple firework animation
+  function createFirework() {
+    let x = Math.random() * canvas.width;
+    let y = Math.random() * canvas.height / 2;
+    let particles = [];
+
+    for (let i = 0; i < 30; i++) {
+      particles.push({
+        x: x,
+        y: y,
+        dx: (Math.random() - 0.5) * 6,
+        dy: (Math.random() - 0.5) * 6,
+        alpha: 1,
+        radius: 2 + Math.random() * 2
+      });
+    }
+
+    return particles;
+  }
+
+  let fireworks = [];
+
+  function animateFireworks() {
+    if (!fireworksActive) return;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    fireworks.forEach((particles, idx) => {
+      particles.forEach(p => {
+        p.x += p.dx;
+        p.y += p.dy;
+        p.alpha -= 0.02;
+        p.radius *= 0.95;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(107, 142, 99, ${p.alpha})`; // verde salvia
+        ctx.fill();
+      });
+
+      fireworks[idx] = particles.filter(p => p.alpha > 0);
+
+      if (fireworks[idx].length === 0) fireworks.splice(idx, 1);
+    });
+
+    requestAnimationFrame(animateFireworks);
+  }
+
+  function startFireworks() {
+    fireworksActive = true;
+    for (let i = 0; i < 5; i++) {
+      fireworks.push(createFirework());
+    }
+    animateFireworks();
+    setTimeout(() => {
+      fireworksActive = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }, 3000);
+  }
+
+  // Funzione per gestire il click e messaggi
+  async function handleAnswer(answer) {
+    messageDiv.textContent = ""; // reset message
+
+    let msg = "";
+    if (answer === 'Sì') {
+      msg = "Grazie! Lo prendo comunque come un sì.";
+    } else if (answer === 'Forse') {
+      msg = "Ci vediamo a cena!";
+    } else if (answer === 'No') {
+      msg = "Mi hai spezzato il cuore ma accetto.";
+    }
+
+    // Mostra il messaggio
+    messageDiv.textContent = msg;
+
+    // Pausa 3 secondi con messaggio visibile
+    await new Promise(r => setTimeout(r, 3000));
+
+    // Invia mail a Formspree
+    rispostaInput.value = answer;
+    contactForm.submit();
+
+    // Se risposta è Sì o Forse fai partire fuochi d'artificio con scritta
+    if (answer === 'Sì' || answer === 'Forse') {
+      startFireworks();
+
+      if (answer === 'Forse') {
+        messageDiv.textContent = "🎆 Ci vediamo a cena! 🎆";
+      } else {
+        messageDiv.textContent = "🎆 Grazie! Lo prendo comunque come un sì. 🎆";
+      }
+
+      // Dopo 3 sec rimuove il messaggio fuochi
+      setTimeout(() => {
+        messageDiv.textContent = "";
+      }, 3000);
+    } else {
+      // Se No, solo messaggio normale
+      setTimeout(() => {
+        messageDiv.textContent = "";
+      }, 3000);
+    }
+  }
+
+  document.getElementById('yesBtn').addEventListener('click', () => handleAnswer('Sì'));
+  document.getElementById('maybeBtn').addEventListener('click', () => handleAnswer('Forse'));
+  document.getElementById('noBtn').addEventListener('click', () => handleAnswer('No'));
+
+  signature.addEventListener('click', () => {
+    startFireworks();
+  });
+</script>
+
+</body>
+</html>
